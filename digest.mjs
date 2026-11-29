@@ -514,11 +514,11 @@ for (const artist of playerArtists) {
 }
 await writeFile(VID_CACHE, JSON.stringify(vidCache));
 const playerVideos = playerArtists.flatMap(a => (vidCache[a]?.videos || []).filter(v => PLAYER_RE.test(v.title)).map(v => ({ ...v, artist: a })));
-const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-collapsed">
+const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-compact">
 <header class="sh"><h2>Player</h2><span class="count" id="pl-count"></span><p>Gli ultimi video degli artisti citati, in ordine casuale ad ogni visita</p></header>
-<div class="pl-controls"><select id="pl-artist" aria-label="Filtra per artista"><option value="">Tutti gli artisti</option>${[...new Set(playerVideos.map(v => v.artist))].sort().map(a => `<option value="${h(a)}">${h(a)}</option>`).join('')}</select><button type="button" id="pl-prev">◀ Precedente</button><button type="button" id="pl-next">Successivo ▶</button><button type="button" id="pl-shuffle">Rimescola</button></div>
+<div class="pl-controls"><select id="pl-artist" aria-label="Filtra per artista"><option value="">Tutti gli artisti</option>${[...new Set(playerVideos.map(v => v.artist))].sort().map(a => `<option value="${h(a)}">${h(a)}</option>`).join('')}</select><button type="button" id="pl-prev">◀ Precedente</button><button type="button" id="pl-next">Successivo ▶</button><button type="button" id="pl-shuffle">Rimescola</button><button type="button" id="pl-expand" aria-expanded="false">Ingrandisci</button></div>
 <div class="pl-frame"><div id="pl-yt"></div></div><p class="pl-now" id="pl-now"></p><a class="pl-youtube" id="pl-youtube" href="#" target="_blank" rel="noopener">Apri il video su YouTube ↗</a>
-<style>.pl-controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.pl-controls select,.pl-controls button{max-width:100%;font:600 14px/1 var(--body);min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--rule);background:var(--chip);color:var(--ink);cursor:pointer}.pl-frame{max-width:100%;position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}.pl-frame iframe,#pl-yt{position:absolute;inset:0;width:100%;height:100%}.pl-now{margin:10px 0 3px;font:500 14px/1.4 var(--mono);color:var(--muted)}.pl-youtube{font:600 13px/1.4 var(--mono);color:var(--accent)}#player.pl-collapsed{display:none}.pl-open{flex:none;font:600 13px/1 var(--body);padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--accent);color:var(--paper);cursor:pointer}</style>
+<style>.pl-controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.pl-controls select,.pl-controls button{max-width:100%;font:600 14px/1 var(--body);min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--rule);background:var(--chip);color:var(--ink);cursor:pointer}.pl-frame{max-width:100%;position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}.pl-frame iframe,#pl-yt{position:absolute;inset:0;width:100%;height:100%}.pl-now{margin:10px 0 3px;font:500 14px/1.4 var(--mono);color:var(--muted)}.pl-youtube{font:600 13px/1.4 var(--mono);color:var(--accent)}#player.pl-expanded{position:fixed;inset:6vh 8vw;z-index:80;overflow:auto;margin:0;padding:24px;background:var(--paper);box-shadow:0 18px 60px rgba(0,0,0,.35);border:1px solid var(--rule)}#player.pl-expanded .pl-frame{max-height:70vh}#player.pl-expanded #pl-expand{background:var(--ink);color:var(--paper)}</style>
 <script>window.PLAYER_VIDEOS=${JSON.stringify(playerVideos).replace(/</g, '\\u003c')};</script>
 <script>
 (function(){
@@ -538,8 +538,8 @@ const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-co
       onStateChange:function(e){if(e.data===YT.PlayerState.ENDED)skip();},
       onError:function(){skip();}}});
   };
-  var box=document.getElementById('player'), openBtn=document.getElementById('pl-open');
-  openBtn.onclick=function(){var c=box.classList.toggle('pl-collapsed');openBtn.setAttribute('aria-expanded',String(!c));if(!c)box.scrollIntoView({behavior:'smooth',block:'start'});};
+  var box=document.getElementById('player'), expandBtn=document.getElementById('pl-expand');
+  expandBtn.onclick=function(){var open=box.classList.toggle('pl-expanded');expandBtn.setAttribute('aria-expanded',String(open));expandBtn.textContent=open?'Riduci':'Ingrandisci';};
   var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
 })();
 </script>
@@ -733,11 +733,10 @@ footer .ko{color:var(--hot)}
   <p class="stats"><span>Aggiornato <b>${h(fmtLong.format(NOW))}</b></span><span><b>${items.length + aotd.length}</b> segnalazioni</span><span><b>${newCount}</b> nelle ultime ${cfg.newHours} ore</span><span><b>${status.filter(s => s.ok).length}</b> fonti attive</span></p>
 </header>
 ${tickerHtml}
-<nav class="toc" aria-label="Sezioni">${playerBlock ? '<button type="button" id="pl-open" class="pl-open" aria-controls="player" aria-expanded="false">Player ▾</button>' : ''}${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay)).map(s => `<a href="#${s.id}">${h(s.title)}</a>`).join('')}<a href="#notizie">Notizie</a></nav>
+<nav class="toc" aria-label="Sezioni">${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay)).map(s => `<a href="#${s.id}">${h(s.title)}</a>`).join('')}<a href="#notizie">Notizie</a></nav>
 <details class="filter-drawer"><summary>Mostra solo: filtri fonti</summary><div class="filters" role="group" aria-label="Mostra solo le fonti selezionate"><span>Fonti:</span>${sources.map(s => `<button type="button" id="f-${slug(s)}" data-src="${slug(s)}" aria-pressed="false">${h(s)}</button>`).join('')}<button type="button" id="f-onlynew" class="only" aria-pressed="false">solo nuovi</button><button type="button" id="f-all" class="reset" hidden>tutte le fonti</button></div></details>
 <p class="fnote" id="fnote" hidden></p>
-${playerBlock}
-<div class="content-grid"><main>${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay)).map(section).join('\n')}</main><aside class="news-side" aria-label="Notizie">${section(SECTIONS.find(s => s.id === 'notizie'))}</aside></div>
+<div class="content-grid"><main>${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay)).map(section).join('\n')}</main><aside class="news-side" aria-label="Notizie">${playerBlock || ''}${section(SECTIONS.find(s => s.id === 'notizie'))}</aside></div>
 <footer>
   <p>Fonti: ${status.filter(s => s.ok).map(s => `${h(s.name)} (${s.n})`).join(' · ')}</p>
   ${failed.length ? `<p class="ko">Non raggiunte a questo giro: ${failed.map(s => `${h(s.name)} – ${h(s.err)}`).join(' · ')}</p>` : ''}
