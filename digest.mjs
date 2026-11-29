@@ -270,17 +270,17 @@ for (const r of reviews) {
   const artist = artistFrom(r);
   if (!artist || artist.length < 2) continue;
   const key = norm(artist);
-  const x = emergingMap.get(key) || { artist, sources: new Set(), last: r.ts, link: r.link, title: r.title };
-  x.sources.add(r.src); x.last = Math.max(x.last, r.ts); emergingMap.set(key, x);
+  const x = emergingMap.get(key) || { artist, sources: new Set(), citations: [], last: r.ts, link: r.link, title: r.title };
+  x.sources.add(r.src); if (!x.citations.some(c => c.src === r.src)) x.citations.push({ src: r.src, link: r.link }); x.last = Math.max(x.last, r.ts); emergingMap.set(key, x);
 }
 const emerging = [...emergingMap.values()].filter(x => x.sources.size >= 2).sort((a, b) => b.sources.size - a.sources.size || b.last - a.last).slice(0, 12);
 const releaseCandidates = items.filter(i => ['dischi', 'brani'].includes(i.section)).slice(0, 24);
 const trendMap = new Map();
 for (const r of reviews) {
   const artist = artistFrom(r); if (!artist) continue;
-  const key = norm(artist); const x = trendMap.get(key) || { artist, recent: 0, previous: 0, sources: new Set(), link: r.link, title: r.title };
+  const key = norm(artist); const x = trendMap.get(key) || { artist, recent: 0, previous: 0, sources: new Set(), citations: [], link: r.link, title: r.title };
   if (NOW - r.ts < 7 * 24 * H) x.recent++; else if (NOW - r.ts < 30 * 24 * H) x.previous++;
-  x.sources.add(r.src); trendMap.set(key, x);
+  x.sources.add(r.src); if (!x.citations.some(c => c.src === r.src)) x.citations.push({ src: r.src, link: r.link }); trendMap.set(key, x);
 }
 const trends = [...trendMap.values()].filter(x => x.recent && x.sources.size >= 2).sort((a, b) => (b.recent - b.previous) - (a.recent - a.previous) || b.recent - a.recent).slice(0, 10);
 
@@ -361,7 +361,8 @@ function concertCard(c) {
   return `<li class="card" data-src="${h(slug(c.src))}"${isNew(c.ts) ? ' data-new' : ''}><a href="https://www.youtube.com/watch?v=${h(c.vid)}" target="_blank" rel="noopener"><span class="thumb">${thumb}${isNew(c.ts) ? '<span class="pill solid">nuovo</span>' : ''}</span><span class="ct">${h(artist)}</span></a><span class="cm">${h(label)} · ${when}</span></li>`;
 }
 function editorialRow(x, label, detail) {
-  return `<li class="editorial-row"><div><span class="editorial-label">${h(label)}</span><a class="t" href="${h(x.link)}" target="_blank" rel="noopener">${h(x.artist || x.title)}</a><span class="editorial-detail">${h(detail)}</span></div></li>`;
+  const links = (x.citations || []).map(c => `<a href="${h(c.link)}" target="_blank" rel="noopener">${h(c.src)}</a>`).join(' · ');
+  return `<li class="editorial-row"><div><span class="editorial-label">${h(label)}</span><a class="t" href="${h(x.link)}" target="_blank" rel="noopener">${h(x.artist || x.title)}</a><span class="editorial-detail">${h(detail)}</span>${links ? `<span class="editorial-sources">Fonti: ${links}</span>` : ''}</div></li>`;
 }
 function section(s) {
   let inner, count;
@@ -665,6 +666,7 @@ ul{list-style:none;margin:0;padding:0}
 .aotd-album{font:900 clamp(36px,6vw,56px)/.95 var(--display);text-transform:uppercase;text-wrap:balance;overflow-wrap:anywhere}
 .aotd .ex{font-size:16px;color:var(--ink)}
 .aotd-read{font:500 13px/1.4 var(--mono);color:var(--accent)}
+.editorial-sources{display:block;margin-top:7px;font:400 12px/1.5 var(--mono);color:var(--muted)}.editorial-sources a{color:var(--accent);text-decoration:none}.editorial-sources a:hover{text-decoration:underline;text-underline-offset:3px}
 .news-source-links{font:500 13px/1.5 var(--mono);color:var(--accent)}
 .news-source-links a{text-decoration:none}
 .news-source-links a:hover{text-decoration:underline;text-underline-offset:3px}
