@@ -731,11 +731,14 @@ footer .ko{color:var(--hot)}
   .meta .src{width:auto}
   .aotd{grid-template-columns:1fr}
   .sh h2{font-size:34px}
-  .content-grid{display:flex;flex-direction:column;min-width:0}
-  .content-grid main{order:1;min-width:0}
-  .news-side{display:contents;position:static;max-height:none;overflow:visible;padding-right:0}
-  .news-side #player{order:0}
-  .news-side .news-box{order:2}
+  .content-grid{display:block;min-width:0}
+  .content-grid main,.content-grid .news-side{min-width:0}
+  .news-side{position:static;max-height:none;overflow:visible;padding-right:0}
+  #player.pl-compact{position:fixed;top:64px;left:12px;right:12px;z-index:40;margin:0;padding:10px;background:var(--paper);border:1px solid var(--rule);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+  #player.pl-compact .sh p{display:none}
+  #player.pl-compact .sh{padding-bottom:5px}
+  #player.pl-compact .pl-controls{margin:6px 0}
+  #player.pl-compact .pl-frame{max-height:150px}
   .review-list{grid-template-columns:1fr;gap:0}
   .review-card{grid-template-columns:84px minmax(0,1fr);gap:5px 10px}
 }
