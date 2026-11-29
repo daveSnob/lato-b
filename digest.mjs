@@ -506,13 +506,23 @@ async function ytLatest(artist) {
   const seen = new Set();
   return picked.filter(v => !seen.has(v.id) && seen.add(v.id)).slice(0, 3).map((v, i) => ({ id: v.id, title: v.title, length: v.length, owner: v.owner || '', ts: v.ts, latest: i === 0 }));
 }
-for (const artist of playerArtists) {
+const refreshPlayer = async artist => {
   const c = vidCache[artist];
-  if (c && NOW - c.t < 24 * H) continue;
-  await new Promise(r => setTimeout(r, 1200));
-  try { vidCache[artist] = { t: NOW, videos: await ytLatest(artist) }; status.push({ name: artist + ' (player)', ok: true, n: vidCache[artist].videos.length }); }
-  catch (e) { status.push({ name: artist + ' (player)', ok: false, err: String(e.message || e) }); }
-}
+  if (c && NOW - c.t < 24 * H) return;
+  try {
+    const videos = await Promise.race([
+      ytLatest(artist),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout player')), 12000))
+    ]);
+    vidCache[artist] = { t: NOW, videos };
+    status.push({ name: artist + ' (player)', ok: true, n: videos.length });
+  } catch (e) {
+    // Conserva la cache precedente se una ricerca YouTube è lenta o non risponde.
+    if (!c) vidCache[artist] = { t: NOW, videos: [] };
+    status.push({ name: artist + ' (player)', ok: false, err: String(e.message || e) });
+  }
+};
+await Promise.all(playerArtists.map(refreshPlayer));
 await writeFile(VID_CACHE, JSON.stringify(vidCache));
 const playerVideos = playerArtists.flatMap(a => (vidCache[a]?.videos || []).filter(v => PLAYER_RE.test(v.title)).map(v => ({ ...v, artist: a, citedBy: playerSources.get(a) || [] })));
 const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-compact">
