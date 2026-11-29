@@ -446,6 +446,7 @@ let vidCache = {};
 try { vidCache = JSON.parse(await readFile(VID_CACHE, 'utf8')); } catch {}
 // solo gli artisti della sezione "Più recensiti", in ordine di recensioni
 const playerArtists = [...new Set(consensus.map(c => c.artist).filter(Boolean))].slice(0, 30);
+const playerSources = new Map(consensus.map(c => [c.artist, [...new Map(c.list.map(o => [o.src, { src: o.src, link: o.link }])).values()]]));
 // esclude album completi, spot/pubblicità e video oltre 12 minuti
 const secondsOf = s => s.split(':').reduce((t, x) => t * 60 + Number(x), 0);
 // titoli di album completi, spot e contenuti promozionali; oltre 12 minuti non è un singolo
@@ -513,11 +514,11 @@ for (const artist of playerArtists) {
   catch (e) { status.push({ name: artist + ' (player)', ok: false, err: String(e.message || e) }); }
 }
 await writeFile(VID_CACHE, JSON.stringify(vidCache));
-const playerVideos = playerArtists.flatMap(a => (vidCache[a]?.videos || []).filter(v => PLAYER_RE.test(v.title)).map(v => ({ ...v, artist: a })));
+const playerVideos = playerArtists.flatMap(a => (vidCache[a]?.videos || []).filter(v => PLAYER_RE.test(v.title)).map(v => ({ ...v, artist: a, citedBy: playerSources.get(a) || [] })));
 const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-compact">
 <header class="sh"><h2>Player</h2><span class="count" id="pl-count"></span><p>Gli ultimi video degli artisti citati, in ordine casuale ad ogni visita</p></header>
 <div class="pl-controls"><select id="pl-artist" aria-label="Filtra per artista"><option value="">Tutti gli artisti</option>${[...new Set(playerVideos.map(v => v.artist))].sort().map(a => `<option value="${h(a)}">${h(a)}</option>`).join('')}</select><button type="button" id="pl-prev">◀ Precedente</button><button type="button" id="pl-next">Successivo ▶</button><button type="button" id="pl-shuffle">Rimescola</button><button type="button" id="pl-expand" aria-expanded="false">Ingrandisci</button></div>
-<div class="pl-frame"><div id="pl-yt"></div></div><p class="pl-now" id="pl-now"></p><a class="pl-youtube" id="pl-youtube" href="#" target="_blank" rel="noopener">Apri il video su YouTube ↗</a>
+<div class="pl-frame"><div id="pl-yt"></div></div><p class="pl-now" id="pl-now"></p><p class="pl-cited" id="pl-cited"></p><a class="pl-youtube" id="pl-youtube" href="#" target="_blank" rel="noopener">Apri il video su YouTube ↗</a>
 <style>.pl-controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.pl-controls select,.pl-controls button{max-width:100%;font:600 14px/1 var(--body);min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--rule);background:var(--chip);color:var(--ink);cursor:pointer}.pl-frame{max-width:100%;position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}.pl-frame iframe,#pl-yt{position:absolute;inset:0;width:100%;height:100%}.pl-now{margin:10px 0 3px;font:500 14px/1.4 var(--mono);color:var(--muted)}.pl-youtube{font:600 13px/1.4 var(--mono);color:var(--accent)}#player.pl-floating{position:fixed;right:20px;bottom:20px;width:min(320px,calc(100vw - 32px));z-index:70;margin:0;padding:12px;background:var(--paper);box-shadow:0 8px 30px rgba(0,0,0,.3);border:1px solid var(--rule)}#player.pl-floating .sh p{display:none}#player.pl-floating .sh{padding-bottom:5px}#player.pl-floating .pl-controls{margin:6px 0}#player.pl-floating .pl-now{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#player.pl-expanded{position:fixed;inset:6vh 8vw;z-index:80;overflow:auto;margin:0;padding:24px;background:var(--paper);box-shadow:0 18px 60px rgba(0,0,0,.35);border:1px solid var(--rule)}#player.pl-expanded .pl-frame{max-height:70vh}#player.pl-expanded #pl-expand{background:var(--ink);color:var(--paper)}@media (max-width:640px){#player.pl-floating{right:16px;bottom:16px;width:calc(100vw - 32px)}}</style>
 <script>window.PLAYER_VIDEOS=${JSON.stringify(playerVideos).replace(/</g, '\\u003c')};</script>
 <script>
@@ -525,7 +526,7 @@ const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-co
   var all=window.PLAYER_VIDEOS||[], list=[], pos=0, player=null, ready=false;
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
   function applyFilter(){var v=document.getElementById('pl-artist').value;list=shuffle(all.filter(function(x){return !v||x.artist===v;}));pos=0;document.getElementById('pl-count').textContent=list.length;if(ready&&list.length)player.loadVideoById(list[0].id);}
-  function play(i){if(!list.length)return;pos=(i+list.length)%list.length;var x=list[pos];document.getElementById('pl-now').textContent=x.artist+' · '+(x.owner||'Canale ufficiale')+' — '+x.title+' ('+x.length+')';document.getElementById('pl-youtube').href='https://www.youtube.com/watch?v='+encodeURIComponent(x.id);if(ready)player.loadVideoById(x.id);}
+  function play(i){if(!list.length)return;pos=(i+list.length)%list.length;var x=list[pos],c=document.getElementById('pl-cited');document.getElementById('pl-now').textContent=x.artist+' · '+(x.owner||'Canale ufficiale')+' — '+x.title+' ('+x.length+')';c.textContent='Artista citato da: ';(x.citedBy||[]).forEach(function(src,n){if(n)c.appendChild(document.createTextNode(' · '));var a=document.createElement('a');a.href=src.link;a.target='_blank';a.rel='noopener';a.textContent=src.src;c.appendChild(a)});document.getElementById('pl-youtube').href='https://www.youtube.com/watch?v='+encodeURIComponent(x.id);if(ready)player.loadVideoById(x.id);}
   function skip(){play(pos+1);}
   document.getElementById('pl-next').onclick=skip;
   document.getElementById('pl-prev').onclick=function(){play(pos-1);};
