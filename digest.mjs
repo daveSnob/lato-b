@@ -441,7 +441,7 @@ const sources = [...new Set([...items.map(i => i.src), ...Object.keys(concertsBy
 const newCount = items.filter(i => isNew(i.ts)).length + aotd.filter(a => isNew(a.ts)).length;
 // ---------- Player: video YouTube degli artisti citati (ricerca pubblica, senza chiavi) ----------
 // Per ogni artista tiene i video più recenti tra i risultati della ricerca; la cache dura 24 ore per non interrogare YouTube a ogni giro.
-const VID_CACHE = join(DIR, 'videos-cache-v8.json'); // v8: solo Official Video / Official Visualizer
+const VID_CACHE = join(DIR, 'videos-cache-v7.json'); // cache stabile; il filtro finale mantiene solo Official Video / Visualizer
 let vidCache = {};
 try { vidCache = JSON.parse(await readFile(VID_CACHE, 'utf8')); } catch {}
 // solo gli artisti della sezione "Più recensiti", in ordine di recensioni
