@@ -501,7 +501,7 @@ async function ytLatest(artist) {
   }
   if (!picked.length) {
     // ripiego: risultati di ricerca di canali dell'artista o titoli che lo nominano
-    picked = hits.filter(v => (isArtistOwner(v.owner, key) || normName(v.title).includes(key)) && !isAd(v.title, v.length) && PLAYER_RE.test(v.title)).sort((a, b) => b.ts - a.ts);
+    picked = hits.filter(v => (isArtistOwner(v.owner, key) || normName(v.title).startsWith(key)) && !isAd(v.title, v.length) && PLAYER_RE.test(v.title)).sort((a, b) => b.ts - a.ts);
   }
   const seen = new Set();
   return picked.filter(v => !seen.has(v.id) && seen.add(v.id)).slice(0, 3).map((v, i) => ({ id: v.id, title: v.title, length: v.length, owner: v.owner || '', ts: v.ts, latest: i === 0 }));
@@ -524,7 +524,7 @@ const refreshPlayer = async artist => {
 };
 await Promise.all(playerArtists.map(refreshPlayer));
 await writeFile(VID_CACHE, JSON.stringify(vidCache));
-const playerVideos = playerArtists.flatMap(a => (vidCache[a]?.videos || []).filter(v => PLAYER_RE.test(v.title)).map(v => ({ ...v, artist: a, citedBy: playerSources.get(a) || [] })));
+const playerVideos = playerArtists.flatMap(a => (vidCache[a]?.videos || []).filter(v => PLAYER_RE.test(v.title) && normName(v.title).startsWith(normName(a))).map(v => ({ ...v, artist: a, citedBy: playerSources.get(a) || [] })));
 const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-compact">
 <header class="sh"><h2>Player</h2><span class="count" id="pl-count"></span><p>Gli ultimi video degli artisti citati, in ordine casuale ad ogni visita</p></header>
 <div class="pl-controls"><select id="pl-artist" aria-label="Filtra per artista"><option value="">Tutti gli artisti</option>${[...new Set(playerVideos.map(v => v.artist))].sort().map(a => `<option value="${h(a)}">${h(a)}</option>`).join('')}</select><button type="button" id="pl-prev">◀ Precedente</button><button type="button" id="pl-next">Successivo ▶</button><button type="button" id="pl-shuffle">Rimescola</button><button type="button" id="pl-expand" aria-expanded="false">Ingrandisci</button></div>
