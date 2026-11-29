@@ -731,9 +731,11 @@ footer .ko{color:var(--hot)}
   .meta .src{width:auto}
   .aotd{grid-template-columns:1fr}
   .sh h2{font-size:34px}
-  .content-grid{display:block;min-width:0}
-  .content-grid main,.content-grid .news-side{min-width:0}
-  .news-side{position:static;max-height:none;overflow:visible;padding-right:0}
+  .content-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'player' 'main' 'news';min-width:0}
+  .content-grid main{grid-area:main;min-width:0}
+  .news-side{display:contents;position:static;max-height:none;overflow:visible;padding-right:0}
+  .news-side #player{grid-area:player}
+  .news-side .news-box{grid-area:news}
   .review-list{grid-template-columns:1fr;gap:0}
   .review-card{grid-template-columns:84px minmax(0,1fr);gap:5px 10px}
 }
