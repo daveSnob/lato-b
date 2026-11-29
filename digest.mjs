@@ -444,8 +444,15 @@ const newCount = items.filter(i => isNew(i.ts)).length + aotd.filter(a => isNew(
 const VID_CACHE = join(DIR, 'videos-cache-v7.json'); // cache stabile; il filtro finale mantiene solo Official Video / Visualizer
 let vidCache = {};
 try { vidCache = JSON.parse(await readFile(VID_CACHE, 'utf8')); } catch {}
-// solo gli artisti della sezione "Più recensiti", in ordine di recensioni
-const playerArtists = [...new Set(consensus.map(c => c.artist).filter(Boolean))].slice(0, 30);
+// Artisti delle recensioni, dei dischi/brani e dei concerti YouTube.
+// Le recensioni restano prioritarie; le altre sezioni ampliano il bacino del Player.
+const concertArtist = title => title.replace(/\s*[-–—:|]\s*(Full Performance.*|Tiny Desk Concert.*)$/i, '').replace(/\s*\(Live on KEXP\)\s*$/i, '').trim();
+const playerCandidates = [
+  ...consensus.map(c => c.artist),
+  ...items.filter(i => ['dischi', 'brani'].includes(i.section)).map(artistFrom),
+  ...Object.values(concerts).map(c => concertArtist(c.title))
+].filter(Boolean);
+const playerArtists = [...new Set(playerCandidates)].slice(0, 50);
 const playerSources = new Map(consensus.map(c => [c.artist, [...new Map(c.list.map(o => [o.src, { src: o.src, link: o.link }])).values()]]));
 // esclude album completi, spot/pubblicità e video oltre 12 minuti
 const secondsOf = s => s.split(':').reduce((t, x) => t * 60 + Number(x), 0);
