@@ -460,6 +460,7 @@ const secondsOf = s => s.split(':').reduce((t, x) => t * 60 + Number(x), 0);
 const AD_RE = /\bfull\b|\bfull[- ]?(album|lp|ep|set|concert|show|movie|film)\b|\bpubblicit|\breklam|\bsponsor|\badvert|\bcommercial|\bspot\b|\bpromo\b|\bpromotion|\bteaser\b|\btrailer\b|\bad\b|\bads\b|\bcampaign|\bcampagna|\bbrand\b|\bsponsored\b|\bshop\s+now|\bbuy\s+now|\bout\s+now\s+on\b|\bpre[- ]?save\b|\bgiveaway\b|\bcontest\b|\bconcorso\b|\breview\b|\bvlog\b|\bdocumentary\b|\binterview\b|\bpodcast\b|\breaction\b|\bpresents?\b|\bamazon\b|\bspotify\b|\bapple\s+music\b|\bdeezer\b|\btidal\b|\byoutube\s+music\b|\bcalvin\s+klein\b|\bnike\b|\badidas\b|\bgucci\b|\bsony\b|\bcollab\s+with\b|\bblack\s+friday\b|\bcyber\s+monday\b|\bsconti?\b|\boffert[ae]\b|\bsaldi\b|\bpromozione\b|\bcoupon\b|\bnespresso\b|\b\d+\s?%|\b[a-z0-9-]+\.(it|com|net|eu|shop|store)\b|\b(fiat|ford|toyota|bmw|mercedes|audi|volkswagen|renault|peugeot|citro[eë]n|opel|volvo|tesla|hyundai|kia|nissan|honda|mazda|skoda|dacia|porsche|lamborghini|alfa\s+romeo|kinder|nutella|ferrero|barilla|mulino\s+bianco|pringles|coca[- ]cola|pepsi|red\s+bull|lindt|oreo|lay'?s|doritos|mcdonald'?s|burger\s+king|kfc|starbucks|heineken|haribo|milka|nesquik|ikea|zara|h\s*&\s*m)\b|\bsession\s+sponsored\b/i;
 const isAd = (title, len) => AD_RE.test(title) || secondsOf(len) > 12 * 60;
 const PLAYER_RE = /\bofficial\s+(?:(?:music|lyric)\s+)?video\b|\bofficial\s+visuali[sz]er\b/i;
+const titleArtistMatches = (title, artist) => { const key = normName(artist); const first = normName(String(title).split(/[-–—:|]/)[0]); return first.startsWith(key) || normName(title).startsWith(key); };
 // ---- ricerca del video più recente: prima il canale ufficiale dell'artista (scheda Video, ordinata dal più recente), poi i risultati di ricerca ----
 const UA_YT = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9', Cookie: 'CONSENT=YES+1; SOCS=CAI' };
 async function ytData(url) {
@@ -508,7 +509,7 @@ async function ytLatest(artist) {
   }
   if (!picked.length) {
     // ripiego: risultati di ricerca di canali dell'artista o titoli che lo nominano
-    picked = hits.filter(v => (isArtistOwner(v.owner, key) || normName(v.title).startsWith(key)) && !isAd(v.title, v.length) && PLAYER_RE.test(v.title)).sort((a, b) => b.ts - a.ts);
+    picked = hits.filter(v => (isArtistOwner(v.owner, key) || titleArtistMatches(v.title, artist)) && !isAd(v.title, v.length) && PLAYER_RE.test(v.title)).sort((a, b) => b.ts - a.ts);
   }
   const seen = new Set();
   return picked.filter(v => !seen.has(v.id) && seen.add(v.id)).slice(0, 3).map((v, i) => ({ id: v.id, title: v.title, length: v.length, owner: v.owner || '', ts: v.ts, latest: i === 0 }));
@@ -531,7 +532,7 @@ const refreshPlayer = async artist => {
 };
 await Promise.all(playerArtists.map(refreshPlayer));
 await writeFile(VID_CACHE, JSON.stringify(vidCache));
-const playerVideos = playerArtists.flatMap(a => (vidCache[a]?.videos || []).filter(v => PLAYER_RE.test(v.title) && normName(v.title).startsWith(normName(a))).map(v => ({ ...v, artist: a, citedBy: playerSources.get(a) || [] })));
+const playerVideos = playerArtists.flatMap(a => (vidCache[a]?.videos || []).filter(v => PLAYER_RE.test(v.title) && titleArtistMatches(v.title, a)).map(v => ({ ...v, artist: a, citedBy: playerSources.get(a) || [] })));
 const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-compact">
 <header class="sh"><h2>Player</h2><span class="count" id="pl-count"></span><p>Gli ultimi video degli artisti citati, in ordine casuale ad ogni visita</p></header>
 <div class="pl-controls"><select id="pl-artist" aria-label="Filtra per artista"><option value="">Tutti gli artisti</option>${[...new Set(playerVideos.map(v => v.artist))].sort().map(a => `<option value="${h(a)}">${h(a)}</option>`).join('')}</select><button type="button" id="pl-prev">◀ Precedente</button><button type="button" id="pl-next">Successivo ▶</button><button type="button" id="pl-shuffle">Rimescola</button><button type="button" id="pl-expand" aria-expanded="false">Ingrandisci</button><button type="button" id="pl-close">Chiudi</button></div>
