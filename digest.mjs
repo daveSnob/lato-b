@@ -737,6 +737,8 @@ footer{margin-top:56px;padding-top:14px;border-top:3px solid var(--ink);font:400
 footer ul{display:flex;flex-wrap:wrap;gap:4px 14px}
 footer .ko{color:var(--hot)}
 @media (max-width:640px){
+  html,body{overflow-x:hidden;overflow-y:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+  #player.pl-expanded{position:relative;inset:auto;overflow:visible;margin:0;padding:0;box-shadow:none;border:0}
   .list .it{grid-template-columns:1fr}
   .meta .src{width:auto}
   .aotd{grid-template-columns:1fr}
