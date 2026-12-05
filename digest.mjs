@@ -658,7 +658,7 @@ nav.toc a[aria-current="true"]{background:var(--ink);border-color:var(--ink);col
 .review-title{font-weight:600;font-size:16px;line-height:1.3}
 .review-count{display:block;margin-top:2px;font:500 12px/1.4 var(--mono);color:var(--accent)}
 .review-meta{display:flex;flex-wrap:wrap;gap:3px 8px;font:400 12px/1.5 var(--mono);color:var(--muted)}
-.sec{margin-top:44px;scroll-margin-top:calc(64px + env(safe-area-inset-top,0px))}
+.sec{margin-top:44px;scroll-margin-top:calc(64px + env(safe-area-inset-top,0px));background:var(--chip);border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
 .sh{display:grid;grid-template-columns:auto auto 1fr;align-items:baseline;gap:4px 12px;border-bottom:1px solid var(--ink);padding-bottom:8px}
 .sec-toggle{grid-column:1/-1;justify-self:start;margin-top:6px;font:600 12px/1 var(--mono);min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--rule);background:var(--chip);color:var(--ink);cursor:pointer}
 .sec.sec-collapsed .sec-body{display:none}
