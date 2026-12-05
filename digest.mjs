@@ -543,12 +543,15 @@ const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-co
 (function(){
   var all=window.PLAYER_VIDEOS||[], list=[], pos=0, player=null, ready=false;
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
-  function applyFilter(){var v=document.getElementById('pl-artist').value;list=shuffle(all.filter(function(x){return !v||x.artist===v;}));pos=0;document.getElementById('pl-count').textContent=list.length;if(!list.length)play(0);else if(ready)player.loadVideoById(list[0].id);}
-  function play(i){if(!list.length){document.getElementById('pl-now').textContent='Nessun video per questo artista';document.getElementById('pl-cited').textContent='';document.getElementById('pl-youtube').removeAttribute('href');return;}pos=(i+list.length)%list.length;var x=list[pos],c=document.getElementById('pl-cited');document.getElementById('pl-now').textContent=x.artist+' · '+(x.owner||'Canale ufficiale')+' — '+x.title+' ('+x.length+')';c.textContent='Artista citato da: ';(x.citedBy||[]).forEach(function(src,n){if(n)c.appendChild(document.createTextNode(' · '));var a=document.createElement('a');a.href=src.link;a.target='_blank';a.rel='noopener';a.textContent=src.src;c.appendChild(a)});document.getElementById('pl-youtube').href='https://www.youtube.com/watch?v='+encodeURIComponent(x.id);if(ready)player.loadVideoById(x.id);}
+  var cur=null; // id del video in riproduzione
+  // rimescola senza rimettere in testa il video appena suonato
+  function reshuffle(lastId){shuffle(list);if(list.length>1&&list[0].id===lastId){var t=list[0];list[0]=list[1];list[1]=t;}}
+  function applyFilter(){var v=document.getElementById('pl-artist').value,seenIds={};list=all.filter(function(x){if(v&&x.artist!==v)return false;if(seenIds[x.id])return false;seenIds[x.id]=1;return true;});reshuffle(cur);pos=0;document.getElementById('pl-count').textContent=list.length;play(0);}
+  function play(i){if(!list.length){document.getElementById('pl-now').textContent='Nessun video per questo artista';document.getElementById('pl-cited').textContent='';document.getElementById('pl-youtube').removeAttribute('href');return;}if(i>=list.length){reshuffle(cur);i=0;}if(i<0)i=list.length-1;pos=i;var x=list[pos];cur=x.id;var c=document.getElementById('pl-cited');document.getElementById('pl-now').textContent=x.artist+' · '+(x.owner||'Canale ufficiale')+' — '+x.title+' ('+x.length+')';c.textContent='Artista citato da: ';(x.citedBy||[]).forEach(function(src,n){if(n)c.appendChild(document.createTextNode(' · '));var a=document.createElement('a');a.href=src.link;a.target='_blank';a.rel='noopener';a.textContent=src.src;c.appendChild(a)});document.getElementById('pl-youtube').href='https://www.youtube.com/watch?v='+encodeURIComponent(x.id);if(ready)player.loadVideoById(x.id);}
   function skip(){play(pos+1);}
   document.getElementById('pl-next').onclick=skip;
   document.getElementById('pl-prev').onclick=function(){play(pos-1);};
-  document.getElementById('pl-shuffle').onclick=function(){list=shuffle(list);play(0);};
+  document.getElementById('pl-shuffle').onclick=function(){reshuffle(cur);play(0);};
   document.getElementById('pl-artist').onchange=applyFilter;
   applyFilter();
   window.onYouTubeIframeAPIReady=function(){
