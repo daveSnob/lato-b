@@ -430,8 +430,10 @@ ${groups.map(([name, l], i) => `<div id="c-${slug(name)}" class="tp"${i ? ' hidd
     inner = list.length ? `<ul class="list">${newsOnly ? list.map(i => `<li class="news-title"><a href="${h(i.link)}" target="_blank" rel="noopener">${h(i.title)}</a>${i.ts ? `<time class="news-time" datetime="${new Date(i.ts).toISOString()}">${h(fmt.format(i.ts))}</time>` : ""}</li>`).join('') : list.map(row).join('')}</ul>` : '<p class="empty">Niente di nuovo in questa finestra.</p>';
   }
   return `<section id="${s.id}" class="sec">
-<header class="sh"><h2>${h(s.title)}</h2><span class="count">${count}</span><p>${h(s.sub)}</p></header>
+<header class="sh"><h2>${h(s.title)}</h2><span class="count">${count}</span><p>${h(s.sub)}</p><button type="button" class="sec-toggle" aria-expanded="true" aria-controls="${s.id}-body">Chiudi</button></header>
+<div id="${s.id}-body" class="sec-body">
 ${inner}
+</div>
 </section>`;
 }
 
@@ -658,6 +660,8 @@ nav.toc a[aria-current="true"]{background:var(--ink);border-color:var(--ink);col
 .review-meta{display:flex;flex-wrap:wrap;gap:3px 8px;font:400 12px/1.5 var(--mono);color:var(--muted)}
 .sec{margin-top:44px;scroll-margin-top:calc(64px + env(safe-area-inset-top,0px))}
 .sh{display:grid;grid-template-columns:auto auto 1fr;align-items:baseline;gap:4px 12px;border-bottom:1px solid var(--ink);padding-bottom:8px}
+.sec-toggle{grid-column:1/-1;justify-self:start;margin-top:6px;font:600 12px/1 var(--mono);min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--rule);background:var(--chip);color:var(--ink);cursor:pointer}
+.sec.sec-collapsed .sec-body{display:none}
 .sh h2{font:900 40px/1 var(--display);text-transform:uppercase;margin:0;text-wrap:balance}
 .sh .count{font:500 14px/1 var(--mono);color:var(--accent)}
 .sh p{grid-column:1/-1;margin:0;color:var(--muted);font-size:13px}
@@ -769,6 +773,7 @@ ${tickerHtml}
 <details class="filter-drawer"><summary>Mostra solo: filtri fonti</summary><div class="filters" role="group" aria-label="Mostra solo le fonti selezionate"><span>Fonti:</span>${sources.map(s => `<button type="button" id="f-${slug(s)}" data-src="${slug(s)}" aria-pressed="false">${h(s)}</button>`).join('')}<button type="button" id="f-onlynew" class="only" aria-pressed="false">solo nuovi</button><button type="button" id="f-all" class="reset" hidden>tutte le fonti</button></div></details>
 <p class="fnote" id="fnote" hidden></p>
 <div class="content-grid"><main>${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay)).map(section).join('\n')}</main><aside class="news-side" aria-label="Notizie">${playerBlock || ''}${section(SECTIONS.find(s => s.id === 'notizie'))}</aside></div>
+<script>(function(){var K='lb-collapsed';function read(){try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return []}}function write(a){try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}}function apply(id,c){var sec=document.getElementById(id);if(!sec||!sec.classList.contains('sec'))return;sec.classList.toggle('sec-collapsed',c);var b=sec.querySelector('.sec-toggle');if(b){b.setAttribute('aria-expanded',String(!c));b.textContent=c?'Mostra':'Chiudi';}}function setSaved(id,c){var s=read().filter(function(x){return x!==id});if(c)s.push(id);write(s);}read().forEach(function(id){apply(id,true)});document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.sec-toggle');if(!b)return;var sec=b.closest('section.sec');var c=!sec.classList.contains('sec-collapsed');apply(sec.id,c);setSaved(sec.id,c);});function openHash(){var id=location.hash.slice(1);var sec=id&&document.getElementById(id);if(sec&&sec.classList.contains('sec-collapsed')){apply(id,false);setSaved(id,false);}}window.addEventListener('hashchange',openHash);openHash();})();</script>
 <footer>
   <p>Fonti: ${status.filter(s => s.ok).map(s => `${h(s.name)} (${s.n})`).join(' · ')}</p>
   ${failed.length ? `<p class="ko">Non raggiunte a questo giro: ${failed.map(s => `${h(s.name)} – ${h(s.err)}`).join(' · ')}</p>` : ''}
