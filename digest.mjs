@@ -543,8 +543,8 @@ const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-co
 (function(){
   var all=window.PLAYER_VIDEOS||[], list=[], pos=0, player=null, ready=false;
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
-  function applyFilter(){var v=document.getElementById('pl-artist').value;list=shuffle(all.filter(function(x){return !v||x.artist===v;}));pos=0;document.getElementById('pl-count').textContent=list.length;if(ready&&list.length)player.loadVideoById(list[0].id);}
-  function play(i){if(!list.length)return;pos=(i+list.length)%list.length;var x=list[pos],c=document.getElementById('pl-cited');document.getElementById('pl-now').textContent=x.artist+' · '+(x.owner||'Canale ufficiale')+' — '+x.title+' ('+x.length+')';c.textContent='Artista citato da: ';(x.citedBy||[]).forEach(function(src,n){if(n)c.appendChild(document.createTextNode(' · '));var a=document.createElement('a');a.href=src.link;a.target='_blank';a.rel='noopener';a.textContent=src.src;c.appendChild(a)});document.getElementById('pl-youtube').href='https://www.youtube.com/watch?v='+encodeURIComponent(x.id);if(ready)player.loadVideoById(x.id);}
+  function applyFilter(){var v=document.getElementById('pl-artist').value;list=shuffle(all.filter(function(x){return !v||x.artist===v;}));pos=0;document.getElementById('pl-count').textContent=list.length;if(!list.length)play(0);else if(ready)player.loadVideoById(list[0].id);}
+  function play(i){if(!list.length){document.getElementById('pl-now').textContent='Nessun video per questo artista';document.getElementById('pl-cited').textContent='';document.getElementById('pl-youtube').removeAttribute('href');return;}pos=(i+list.length)%list.length;var x=list[pos],c=document.getElementById('pl-cited');document.getElementById('pl-now').textContent=x.artist+' · '+(x.owner||'Canale ufficiale')+' — '+x.title+' ('+x.length+')';c.textContent='Artista citato da: ';(x.citedBy||[]).forEach(function(src,n){if(n)c.appendChild(document.createTextNode(' · '));var a=document.createElement('a');a.href=src.link;a.target='_blank';a.rel='noopener';a.textContent=src.src;c.appendChild(a)});document.getElementById('pl-youtube').href='https://www.youtube.com/watch?v='+encodeURIComponent(x.id);if(ready)player.loadVideoById(x.id);}
   function skip(){play(pos+1);}
   document.getElementById('pl-next').onclick=skip;
   document.getElementById('pl-prev').onclick=function(){play(pos-1);};
@@ -561,7 +561,8 @@ const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-co
   function float(){if(window.matchMedia('(max-width:640px)').matches){box.classList.remove('pl-floating');return}if(!box.classList.contains('pl-expanded'))box.classList.toggle('pl-floating',window.scrollY>anchor)}
   window.addEventListener('scroll',float,{passive:true});
   expandBtn.onclick=function(){var open=box.classList.toggle('pl-expanded');box.classList.remove('pl-floating');expandBtn.setAttribute('aria-expanded',String(open));expandBtn.textContent=open?'Riduci':'Ingrandisci';};
-  closeBtn.onclick=function(){box.hidden=true;reopenBtn.hidden=false};
+  closeBtn.onclick=function(){if(ready)player.pauseVideo();box.classList.remove('pl-floating','pl-expanded');expandBtn.textContent='Ingrandisci';expandBtn.setAttribute('aria-expanded','false');box.hidden=true;reopenBtn.hidden=false};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classList.contains('pl-expanded'))expandBtn.click();});
   reopenBtn.onclick=function(){box.hidden=false;reopenBtn.hidden=true;box.scrollIntoView({behavior:'smooth',block:'nearest'})};
   var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
 })();
