@@ -605,7 +605,7 @@ const page = () => `<title>Lato B</title>
 #player.pl-compact .pl-cited a{color:#b8c2ff}
 #player.pl-compact .pl-youtube{font-size:12px;color:#b8c2ff}
 #player.pl-compact .count{color:#b8c2ff}
-@media (min-width:761px){#player.pl-compact.pl-floating{width:min(360px,calc(100vw - 32px));padding:14px;border-radius:16px}#player.pl-compact.pl-floating .pl-frame{aspect-ratio:16/10}}
+@media (min-width:761px){#player.pl-compact.pl-floating{width:min(320px,calc(100vw - 32px));padding:14px;border-radius:16px}#player.pl-compact.pl-floating .pl-frame{aspect-ratio:16/10}}
 #player.pl-compact.pl-floating .sh{cursor:grab;user-select:none;touch-action:none}
 #player.pl-compact.pl-floating.pl-dragging .sh{cursor:grabbing}
 @media (min-width:761px){#player.pl-compact.pl-floating{resize:both;overflow:auto;min-width:280px;min-height:220px;max-width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 24px)}}
