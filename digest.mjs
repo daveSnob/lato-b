@@ -565,7 +565,7 @@ const playerBlock = playerVideos.length ? `<section id="player" class="sec pl-co
   var box=document.getElementById('player'), expandBtn=document.getElementById('pl-expand'), closeBtn=document.getElementById('pl-close'), reopenBtn=document.getElementById('pl-reopen'), anchor=box.offsetTop+box.offsetHeight;
   var drag={active:false,x:0,y:0,left:0,top:0};
   function resetFloating(){box.classList.remove('pl-floating','pl-dragging');['width','height','left','top','right','bottom'].forEach(function(k){box.style[k]='';});}
-  function float(){if(window.matchMedia('(max-width:640px)').matches){resetFloating();return}if(!box.classList.contains('pl-expanded')){if(window.scrollY>anchor)box.classList.add('pl-floating');else resetFloating();}}
+  function float(){resetFloating();} // player bloccato: resta agganciato nella colonna, non si stacca più in basso a destra quando si scorre
   var dragHandle=box.querySelector('.sh');
   dragHandle.addEventListener('pointerdown',function(e){if(!box.classList.contains('pl-floating')||e.target.closest('button,a,select'))return;var r=box.getBoundingClientRect();drag={active:true,x:e.clientX,y:e.clientY,left:r.left,top:r.top};box.classList.add('pl-dragging');dragHandle.setPointerCapture(e.pointerId);e.preventDefault();});
   dragHandle.addEventListener('pointermove',function(e){if(!drag.active)return;var left=Math.max(8,Math.min(window.innerWidth-box.offsetWidth-8,drag.left+e.clientX-drag.x)),top=Math.max(8,Math.min(window.innerHeight-box.offsetHeight-8,drag.top+e.clientY-drag.y));box.style.left=left+'px';box.style.top=top+'px';box.style.right='auto';box.style.bottom='auto';});
