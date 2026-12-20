@@ -319,18 +319,32 @@ const newsDay = newsDayCluster ? {
 } : null;
 const newsDayLinks = new Set((newsDay?.items || []).map(i => i.link));
 
+// ---------- L'assistente consiglia: una notizia scelta dall'assistente (assistente.json) ----------
+// Per aggiornarla basta modificare assistente.json (titolo, testo, fonte {nome, url}, data).
+// Se il file manca, è vuoto o non valido, la sezione non viene renderizzata (come il Disco del giorno).
+let assistente = null;
+try {
+  const a = JSON.parse(await readFile(join(DIR, 'assistente.json'), 'utf8'));
+  const url = new URL(a?.fonte?.url);
+  const data = Date.parse(a?.data);
+  if ([a?.titolo, a?.testo, a?.fonte?.nome].every(v => typeof v === 'string' && v.trim()) && /^https?:$/.test(url.protocol) && data)
+    assistente = { titolo: a.titolo.trim(), testo: a.testo.trim(), fonteNome: a.fonte.nome.trim(), fonteUrl: url.href, data };
+} catch {}
+
 // ---------- render ----------
 const h = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const shareBtn = (url, title) => `<button type="button" class="share-btn" data-share-url="${h(url)}" data-share-title="${h(title)}">Condividi</button>`;
 const fmt = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtLong = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const fmtDay = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', day: 'numeric', month: 'short' });
+const fmtDate = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', day: 'numeric', month: 'long', year: 'numeric' });
 const isNew = ts => ts && NOW - ts < cfg.newHours * H;
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const LANG = { it: 'IT', en: 'EN', fr: 'FR' };
 
 const SECTIONS = [
   { id: 'notizia-del-giorno', title: 'Notizia del giorno', sub: 'Un tema riportato da almeno tre fonti indipendenti' },
+  { id: 'assistente-consiglia', title: "L'assistente consiglia", sub: 'Una notizia scelta dall’assistente, con il link alla fonte' },
   { id: 'disco-del-giorno', title: 'Disco del giorno', sub: 'La scelta quotidiana di Bandcamp Daily: oggi e i 7 giorni precedenti, da scorrere' },
   { id: 'piu-recensiti', title: 'Più recensiti', sub: `Album recensiti da almeno due riviste negli ultimi ${ARCHIVE_DAYS} giorni` },
   { id: 'concerti', title: 'YouTube concert', sub: `Ultime sessioni complete di KEXP e concerti NPR Tiny Desk (ultimi ${cfg.concertDays || 60} giorni)` },
@@ -378,6 +392,16 @@ function section(s) {
     ${newsRelatedClusters.length ? `<div class="news-related"><span class="editorial-label">Altre notizie riportate da almeno 3 fonti</span><ul>${newsRelatedClusters.map(c => { const first = c.items.sort((a, b) => (b.ts || 0) - (a.ts || 0))[0]; return `<li><a href="${h(first.link)}" target="_blank" rel="noopener">${h(first.title)}</a><span>${c.sources.length} fonti · ${h(fmtDay.format(c.latest))}</span></li>`; }).join('')}</ul></div>` : ''}
   </div>
 </article>` : '<p class="empty">Nessuna notizia è stata riportata da almeno tre fonti in questa finestra.</p>';
+  } else if (s.id === 'assistente-consiglia') {
+    count = assistente ? 1 : 0;
+    inner = assistente ? `<article class="assistente">
+  <div class="aotd-body">
+    <span class="editorial-label">Scelto il ${h(fmtDate.format(assistente.data))}</span>
+    <h3><a href="${h(assistente.fonteUrl)}" target="_blank" rel="noopener"><span class="aotd-album">${h(assistente.titolo)}</span></a></h3>
+    <p class="ex">${h(assistente.testo)}</p>
+    <a class="aotd-read" href="${h(assistente.fonteUrl)}" target="_blank" rel="noopener">Leggi su ${h(assistente.fonteNome)} →</a>${shareBtn(assistente.fonteUrl, assistente.titolo)}
+  </div>
+</article>` : ''; // senza dati validi la sezione non viene renderizzata (vedi filtri SECTIONS)
   } else if (s.id === 'disco-del-giorno') {
     count = giorno.length;
     const slides = giorno.map((a, i) => `<article class="aotd">
@@ -692,11 +716,18 @@ nav.toc{margin-top:14px;border:0;border-radius:999px;padding:8px;background:var(
 .content-grid{grid-template-columns:minmax(0,1fr) 340px;gap:24px}
 .content-grid main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
 .content-grid main>.sec{margin-top:0;min-width:0}
-#notizia-del-giorno,#disco-del-giorno{grid-column:1 / -1}
+#notizia-del-giorno,#assistente-consiglia,#disco-del-giorno{grid-column:1 / -1}
 #notizia-del-giorno{background:var(--ink);color:var(--paper);border-color:var(--ink);padding:26px 28px}
 #notizia-del-giorno .sh{border-color:currentColor}
 #notizia-del-giorno .sh p,.news-aotd .ex{color:inherit;opacity:.72}
 #disco-del-giorno{background:var(--accent);border-color:var(--accent);padding:26px 28px}
+#assistente-consiglia{padding:26px 28px;border:2px solid var(--accent)}
+.assistente{margin-top:16px}
+.assistente h3{margin:0}
+.assistente h3 a{text-decoration:none}
+.assistente h3 a:hover .aotd-album{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px}
+.assistente .aotd-album{font-size:clamp(30px,4.5vw,44px)}
+.assistente .ex{font-size:16px;color:inherit;opacity:.85}
 #piu-recensiti,#concerti,#emergenti,#termometro{background:var(--paper)}
 .news-side{padding-left:0}
 .news-side>.sec{background:var(--chip);border-radius:10px;padding:18px}
@@ -706,7 +737,7 @@ nav.toc{margin-top:14px;border:0;border-radius:999px;padding:8px;background:var(
 @media (max-width:760px){
   .content-grid main{display:block}
   .content-grid main>.sec{margin-top:18px}
-  #notizia-del-giorno,#disco-del-giorno{padding:20px}
+  #notizia-del-giorno,#assistente-consiglia,#disco-del-giorno{padding:20px}
 }
 /* tutte le card restano su fondo scuro */
 .content-grid main>.sec,.news-side>.sec,#notizia-del-giorno,#disco-del-giorno,#piu-recensiti,#concerti,#emergenti,#termometro{background:#171a21;color:#f2f1eb;border-color:#343946}
@@ -827,11 +858,11 @@ footer .ko{color:var(--hot)}
   <p class="stats"><span>Aggiornato <b>${h(fmtLong.format(NOW))}</b></span><span><b>${items.length + aotd.length}</b> segnalazioni</span><span><b>${newCount}</b> nelle ultime ${cfg.newHours} ore</span><span><b>${status.filter(s => s.ok).length}</b> fonti attive</span></p>
 </header>
 ${tickerHtml}
-<nav class="toc" aria-label="Sezioni">${playerBlock ? '<button type="button" id="pl-reopen" class="pl-open" hidden>Player</button>' : ''}${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay) && (s.id !== 'disco-del-giorno' || giorno.length)).map(s => `<a href="#${s.id}">${h(s.title)}</a>`).join('')}<a href="#notizie">Notizie</a></nav>
+<nav class="toc" aria-label="Sezioni">${playerBlock ? '<button type="button" id="pl-reopen" class="pl-open" hidden>Player</button>' : ''}${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay) && (s.id !== 'assistente-consiglia' || assistente) && (s.id !== 'disco-del-giorno' || giorno.length)).map(s => `<a href="#${s.id}">${h(s.title)}</a>`).join('')}<a href="#notizie">Notizie</a></nav>
 <details class="filter-drawer"><summary>Mostra solo: filtri fonti</summary><div class="filters" role="group" aria-label="Mostra solo le fonti selezionate"><span>Fonti:</span>${sources.map(s => `<button type="button" id="f-${slug(s)}" data-src="${slug(s)}" aria-pressed="false">${h(s)}</button>`).join('')}<button type="button" id="f-onlynew" class="only" aria-pressed="false">solo nuovi</button><button type="button" id="f-all" class="reset" hidden>tutte le fonti</button></div></details>
 <p class="fnote" id="fnote" hidden></p>
-<div class="content-grid"><main>${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay) && (s.id !== 'disco-del-giorno' || giorno.length)).map(section).join('\n')}</main><aside class="news-side" aria-label="Notizie">${playerBlock || ''}${section(SECTIONS.find(s => s.id === 'notizie'))}</aside></div>
-<script>(function(){function equalize(){var ref=document.getElementById('piu-recensiti'),boxes=[].slice.call(document.querySelectorAll('.content-grid main>.sec:not(#notizia-del-giorno):not(#disco-del-giorno)'));if(!ref)return;boxes.forEach(function(b){b.style.minHeight='';b.style.maxHeight='';b.style.overflow='';});if(window.innerWidth<=760)return;var h=ref.getBoundingClientRect().height;boxes.forEach(function(b){b.style.minHeight=h+'px';b.style.maxHeight=h+'px';b.style.overflow='auto';});}window.addEventListener('load',equalize);window.addEventListener('resize',equalize);equalize();})();</script>
+<div class="content-grid"><main>${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay) && (s.id !== 'assistente-consiglia' || assistente) && (s.id !== 'disco-del-giorno' || giorno.length)).map(section).join('\n')}</main><aside class="news-side" aria-label="Notizie">${playerBlock || ''}${section(SECTIONS.find(s => s.id === 'notizie'))}</aside></div>
+<script>(function(){function equalize(){var ref=document.getElementById('piu-recensiti'),boxes=[].slice.call(document.querySelectorAll('.content-grid main>.sec:not(#notizia-del-giorno):not(#assistente-consiglia):not(#disco-del-giorno)'));if(!ref)return;boxes.forEach(function(b){b.style.minHeight='';b.style.maxHeight='';b.style.overflow='';});if(window.innerWidth<=760)return;var h=ref.getBoundingClientRect().height;boxes.forEach(function(b){b.style.minHeight=h+'px';b.style.maxHeight=h+'px';b.style.overflow='auto';});}window.addEventListener('load',equalize);window.addEventListener('resize',equalize);equalize();})();</script>
 <script>(function(){var K='lb-collapsed';function read(){try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return []}}function write(a){try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}}function apply(id,c){var sec=document.getElementById(id);if(!sec||!sec.classList.contains('sec'))return;sec.classList.toggle('sec-collapsed',c);var b=sec.querySelector('.sec-toggle');if(b){b.setAttribute('aria-expanded',String(!c));b.textContent=c?'Mostra':'Chiudi';}}function setSaved(id,c){var s=read().filter(function(x){return x!==id});if(c)s.push(id);write(s);}read().forEach(function(id){apply(id,true)});document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.sec-toggle');if(!b)return;var sec=b.closest('section.sec');var c=!sec.classList.contains('sec-collapsed');apply(sec.id,c);setSaved(sec.id,c);});function openHash(){var id=location.hash.slice(1);var sec=id&&document.getElementById(id);if(sec&&sec.classList.contains('sec-collapsed')){apply(id,false);setSaved(id,false);}}window.addEventListener('hashchange',openHash);openHash();})();</script>
 <footer>
   <p>Fonti: ${status.filter(s => s.ok).map(s => `${h(s.name)} (${s.n})`).join(' · ')}</p>
