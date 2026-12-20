@@ -319,7 +319,7 @@ const newsDay = newsDayCluster ? {
 } : null;
 const newsDayLinks = new Set((newsDay?.items || []).map(i => i.link));
 
-// ---------- L'assistente consiglia: una notizia scelta dall'assistente (assistente.json) ----------
+// ---------- Scelto da Muse: una notizia scelta da Muse (assistente.json) ----------
 // Per aggiornarla basta modificare assistente.json (titolo, testo, fonte {nome, url}, data).
 // Se il file manca, è vuoto o non valido, la sezione non viene renderizzata (come il Disco del giorno).
 let assistente = null;
@@ -344,7 +344,7 @@ const LANG = { it: 'IT', en: 'EN', fr: 'FR' };
 
 const SECTIONS = [
   { id: 'notizia-del-giorno', title: 'Notizia del giorno', sub: 'Un tema riportato da almeno tre fonti indipendenti' },
-  { id: 'assistente-consiglia', title: "L'assistente consiglia", sub: 'Una notizia scelta dall’assistente, con il link alla fonte' },
+  { id: 'assistente-consiglia', title: "Scelto da Muse", sub: 'Una notizia scelta da Muse, con il link alla fonte' },
   { id: 'disco-del-giorno', title: 'Disco del giorno', sub: 'La scelta quotidiana di Bandcamp Daily: oggi e i 7 giorni precedenti, da scorrere' },
   { id: 'piu-recensiti', title: 'Più recensiti', sub: `Album recensiti da almeno due riviste negli ultimi ${ARCHIVE_DAYS} giorni` },
   { id: 'concerti', title: 'YouTube concert', sub: `Ultime sessioni complete di KEXP e concerti NPR Tiny Desk (ultimi ${cfg.concertDays || 60} giorni)` },
