@@ -205,6 +205,34 @@
       "lang": "it",
       "url": "https://www.rockit.it/rss",
       "kind": "auto"
+    },
+    {
+      "name": "Il Giornale della Musica",
+      "lang": "it",
+      "url": "https://www.giornaledellamusica.it/news",
+      "kind": "notizie",
+      "format": "html-cards"
+    },
+    {
+      "name": "Il Giornale della Musica",
+      "lang": "it",
+      "url": "https://www.giornaledellamusica.it/articoli",
+      "kind": "approfondimenti",
+      "format": "html-cards"
+    },
+    {
+      "name": "Il Giornale della Musica",
+      "lang": "it",
+      "url": "https://www.giornaledellamusica.it/dischi",
+      "kind": "dischi",
+      "format": "html-cards"
+    },
+    {
+      "name": "Il Giornale della Musica",
+      "lang": "it",
+      "url": "https://www.giornaledellamusica.it/recensioni",
+      "kind": "approfondimenti",
+      "format": "html-cards"
     }
   ],
   "concerts": [

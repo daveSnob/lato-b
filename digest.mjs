@@ -63,6 +63,28 @@ function parseFeed(xml) {
   });
 }
 
+// Il Giornale della Musica non ha un feed RSS: le pagine sezione hanno card HTML
+// (article[data-component="cards.simple"]) con titolo nell'attributo title del link,
+// data GG-MM-AAAA nel testo e immagine in srcset. Restituisce item come parseFeed.
+function parseHtmlCards(html) {
+  return [...html.matchAll(/<article\b[^>]*data-component="cards\.simple"[^>]*>([\s\S]*?)<\/article>/gi)].map(m => {
+    const c = m[1];
+    const a = c.match(/<a[^>]+href="([^"]+)"[^>]*\btitle="([^"]*)"/i);
+    const d = text(c).match(/\b(\d{2})-(\d{2})-(20\d\d)\b/);
+    const img = c.match(/srcset="([^"\s]+)/i);
+    let image = img ? decode(img[1]) : '';
+    if (!/^https?:\/\//i.test(image)) image = '';
+    return {
+      title: a ? decode(a[2]).trim() : '',
+      link: a ? decode(a[1]) : '',
+      cats: [],
+      ts: d ? Date.parse(`${d[3]}-${d[2]}-${d[1]}T11:00:00Z`) : 0,
+      rawDesc: '',
+      image,
+    };
+  }).filter(x => x.title && x.link && x.ts);
+}
+
 function excerpt(raw, title) {
   let s = text(raw)
     .replace(/The post .* appeared first on .*$/i, '')
@@ -116,7 +138,7 @@ const seen = new Set();
 const items = [];
 await Promise.all(cfg.feeds.map(async feed => {
   try {
-    const parsed = parseFeed(await get(feed.url));
+    const parsed = feed.format === 'html-cards' ? parseHtmlCards(await get(feed.url)) : parseFeed(await get(feed.url));
     let n = 0;
     for (const it of parsed) {
       if (!it.title || !it.link || seen.has(it.link)) { if (process.env.DEBUG === feed.name) console.error('vuoto/dup', it.title, it.link); continue; }
