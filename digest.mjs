@@ -353,9 +353,25 @@ try {
     assistente = { titolo: a.titolo.trim(), testo: a.testo.trim(), fonteNome: a.fonte.nome.trim(), fonteUrl: url.href, data };
 } catch {}
 
+// ---------- Playlist settimanale di Vinyl (spotify-playlist.json) ----------
+// Il file viene aggiornato separatamente dal digest. Nessun dato non validato entra nell'embed.
+let spotifyPlaylist = null;
+try {
+  const p = JSON.parse(await readFile(join(DIR, 'spotify-playlist.json'), 'utf8'));
+  if (typeof p?.id === 'string' && /^[A-Za-z0-9]{22}$/.test(p.id) &&
+      typeof p?.titolo === 'string' && p.titolo.trim())
+    spotifyPlaylist = { id: p.id, titolo: p.titolo.trim(), data: typeof p.data === 'string' ? p.data.trim() : '' };
+} catch {}
+
 // ---------- render ----------
 const h = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const shareBtn = (url, title) => `<button type="button" class="share-btn" data-share-url="${h(url)}" data-share-title="${h(title)}">Condividi</button>`;
+const spotifyBlock = spotifyPlaylist ? `<section class="sec lb-spotify" id="playlist-settimanale">
+<header><span class="editorial-label">Playlist settimanale · Vinyl</span><h2>${h(spotifyPlaylist.titolo)}</h2>${spotifyPlaylist.data ? `<p>${h(spotifyPlaylist.data)}</p>` : ''}</header>
+<div class="lb-spotify-controls"><button type="button" class="lb-spotify-load" data-spotify-id="${h(spotifyPlaylist.id)}">▶ Carica il player Spotify</button><a href="https://open.spotify.com/playlist/${h(spotifyPlaylist.id)}" target="_blank" rel="noopener noreferrer">Apri su Spotify ↗</a></div>
+<p class="lb-spotify-note">Il player si collega a Spotify solo quando lo carichi.</p>
+<div class="lb-spotify-frame" hidden></div>
+</section>` : '';
 const fmt = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtLong = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const fmtDay = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', day: 'numeric', month: 'short' });
@@ -738,6 +754,16 @@ nav.toc a[aria-current="true"]{background:var(--ink);border-color:var(--ink);col
 .review-count{display:block;margin-top:2px;font:500 12px/1.4 var(--mono);color:var(--accent)}
 .review-meta{display:flex;flex-wrap:wrap;gap:3px 8px;font:400 12px/1.5 var(--mono);color:var(--muted)}
 .sec{margin-top:44px;scroll-margin-top:calc(64px + env(safe-area-inset-top,0px));background:var(--chip);border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
+/* Spotify: piccolo player indipendente dalla griglia e dal player YouTube. */
+.lb-spotify{margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;align-items:center;background:#171a21;color:#f2f1eb;border-color:#343946}
+.lb-spotify h2{margin:5px 0 0;font:900 clamp(19px,3vw,26px)/1.1 var(--display);overflow-wrap:anywhere}
+.lb-spotify header p,.lb-spotify-note{font:400 12px/1.5 var(--mono);color:#aeb4c2;margin:3px 0 0}
+.lb-spotify-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lb-spotify-load{background:var(--accent);color:#171a21;border:0;border-radius:999px;min-height:44px;padding:0 15px;font:600 13px/1 var(--body);cursor:pointer}
+.lb-spotify-controls a{color:#c4ccff;font:500 12px/1.4 var(--mono)}
+.lb-spotify-note,.lb-spotify-frame{grid-column:1/-1}
+.lb-spotify-frame iframe{display:block;width:100%;height:152px;border:0;border-radius:12px}
+@media(max-width:640px){.lb-spotify{grid-template-columns:1fr;padding:16px;gap:10px}.lb-spotify-controls{gap:8px 12px}}
 /* homepage editoriale / radar */
 .mast{border-bottom:0;padding:24px 0 12px;gap:14px}
 .mast h1{font-size:clamp(72px,13vw,150px);letter-spacing:-.055em}
@@ -893,10 +919,12 @@ footer .privacy a{color:var(--accent)}
   <p class="stats"><span>Aggiornato <b>${h(fmtLong.format(NOW))}</b></span><span><b>${items.length + aotd.length}</b> segnalazioni</span><span><b>${newCount}</b> nelle ultime ${cfg.newHours} ore</span><span><b>${status.filter(s => s.ok).length}</b> fonti attive</span></p>
 </header>
 ${tickerHtml}
-<nav class="toc" aria-label="Sezioni">${playerBlock ? '<button type="button" id="pl-reopen" class="pl-open" hidden>Player</button>' : ''}${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay) && (s.id !== 'assistente-consiglia' || assistente) && (s.id !== 'disco-del-giorno' || giorno.length)).map(s => `<a href="#${s.id}">${h(s.title)}</a>`).join('')}<a href="#notizie">Notizie</a></nav>
+<nav class="toc" aria-label="Sezioni">${spotifyBlock && IMAGES ? '<a href="#playlist-settimanale">Playlist settimanale</a>' : ''}${playerBlock ? '<button type="button" id="pl-reopen" class="pl-open" hidden>Player</button>' : ''}${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay) && (s.id !== 'assistente-consiglia' || assistente) && (s.id !== 'disco-del-giorno' || giorno.length)).map(s => `<a href="#${s.id}">${h(s.title)}</a>`).join('')}<a href="#notizie">Notizie</a></nav>
 <details class="filter-drawer"><summary>Mostra solo: filtri fonti</summary><div class="filters" role="group" aria-label="Mostra solo le fonti selezionate"><span>Fonti:</span>${sources.map(s => `<button type="button" id="f-${slug(s)}" data-src="${slug(s)}" aria-pressed="false">${h(s)}</button>`).join('')}<button type="button" id="f-onlynew" class="only" aria-pressed="false">solo nuovi</button><button type="button" id="f-all" class="reset" hidden>tutte le fonti</button></div></details>
 <p class="fnote" id="fnote" hidden></p>
+${IMAGES ? spotifyBlock : ''}
 <div class="content-grid"><main>${SECTIONS.filter(s => s.id !== 'notizie' && (s.id !== 'notizia-del-giorno' || newsDay) && (s.id !== 'assistente-consiglia' || assistente) && (s.id !== 'disco-del-giorno' || giorno.length)).map(section).join('\n')}</main><aside class="news-side" aria-label="Notizie">${playerBlock || ''}${section(SECTIONS.find(s => s.id === 'notizie'))}</aside></div>
+<script>(function(){var b=document.querySelector('.lb-spotify-load');if(!b)return;b.addEventListener('click',function(){var id=b.dataset.spotifyId;if(!/^[A-Za-z0-9]{22}$/.test(id))return;var box=document.querySelector('.lb-spotify-frame');var f=document.createElement('iframe');f.title='Playlist settimanale di Lato B su Spotify';f.src='https://open.spotify.com/embed/playlist/'+id+'?theme=0';f.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';f.referrerPolicy='no-referrer';f.setAttribute('allowfullscreen','');box.replaceChildren(f);box.hidden=false;b.hidden=true;});})();</script>
 <script>(function(){function equalize(){var ref=document.getElementById('piu-recensiti'),boxes=[].slice.call(document.querySelectorAll('.content-grid main>.sec:not(#notizia-del-giorno):not(#assistente-consiglia):not(#disco-del-giorno)'));if(!ref)return;boxes.forEach(function(b){b.style.minHeight='';b.style.maxHeight='';b.style.overflow='';});if(window.innerWidth<=760)return;var h=ref.getBoundingClientRect().height;boxes.forEach(function(b){b.style.minHeight=h+'px';b.style.maxHeight=h+'px';b.style.overflow='auto';});}window.addEventListener('load',equalize);window.addEventListener('resize',equalize);equalize();})();</script>
 <script>(function(){var K='lb-collapsed';function read(){try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return []}}function write(a){try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}}function apply(id,c){var sec=document.getElementById(id);if(!sec||!sec.classList.contains('sec'))return;sec.classList.toggle('sec-collapsed',c);var b=sec.querySelector('.sec-toggle');if(b){b.setAttribute('aria-expanded',String(!c));b.textContent=c?'Mostra':'Chiudi';}}function setSaved(id,c){var s=read().filter(function(x){return x!==id});if(c)s.push(id);write(s);}read().forEach(function(id){apply(id,true)});document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.sec-toggle');if(!b)return;var sec=b.closest('section.sec');var c=!sec.classList.contains('sec-collapsed');apply(sec.id,c);setSaved(sec.id,c);});function openHash(){var id=location.hash.slice(1);var sec=id&&document.getElementById(id);if(sec&&sec.classList.contains('sec-collapsed')){apply(id,false);setSaved(id,false);}}window.addEventListener('hashchange',openHash);openHash();})();</script>
 <footer>
@@ -908,6 +936,7 @@ ${tickerHtml}
     <p>Lato B è un sito personale di Davide: nessun account, nessun modulo, nessuna newsletter, nessun cookie proprio e nessuno strumento di analisi o tracciamento. Le uniche preferenze salvate sono tecniche e restano nel tuo browser (localStorage: sezioni chiuse, scheda concerti e filtri fonti), solo quando le cambi tu; puoi cancellarle svuotando i dati del sito dal browser.</p>
     <p>Il sito è ospitato su GitHub Pages: GitHub registra dati tecnici di connessione, come l'indirizzo IP, per sicurezza e funzionamento del servizio (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">informativa GitHub</a>). Copertine e miniature arrivano dai domini delle testate e dei servizi citati, che quindi ricevono la richiesta dell'immagine dal tuo browser.</p>
     <p>Il player YouTube non si carica finché non lo avvii tu: al click si collega a YouTube in modalità senza cookie (youtube-nocookie.com) e da quel momento valgono le regole di Google/YouTube (<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">informativa Google</a>). Anche i link alle fonti e ai video portano a siti di terzi, con le loro informative.</p>
+    ${spotifyBlock && IMAGES ? '<p>Il player Spotify si carica solo quando lo attivi: da quel momento il tuo browser si collega a Spotify e si applica la relativa <a href="https://www.spotify.com/it/legal/privacy-policy/" target="_blank" rel="noopener">informativa sulla privacy</a>.</p>' : ''}
     <p>Per esercitare i diritti previsti dal GDPR (accesso, rettifica, cancellazione, opposizione) puoi contattare Davide tramite il profilo GitHub <a href="https://github.com/daveSnob" target="_blank" rel="noopener">daveSnob</a>. Puoi inoltre proporre reclamo al <a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">Garante per la protezione dei dati personali</a>.</p>
   </div>
 </footer>
@@ -953,6 +982,7 @@ ${tickerHtml}
       if(alt)showTab(alt.dataset.tab,true);
     }
     document.querySelectorAll('section.sec').forEach(function(sec){
+      if(sec.id==='playlist-settimanale')return;
       var show=!filtering||[].some.call(sec.querySelectorAll(ITEMS),visible);
       sec.hidden=!show;
       var a=document.querySelector('nav.toc a[href="#'+sec.id+'"]'); if(a)a.hidden=!show;
